@@ -892,6 +892,10 @@
     return txReceipt
   }
 
+  // stops the ProposalCreated watchers; they poll the RPC until removed
+  let unwatchProposalCreated = () => {}
+  onUnmounted(() => unwatchProposalCreated())
+
   async function onSubmit() {
     await forceSwitchChain()
 
@@ -930,6 +934,7 @@
       }
 
       // start listening for proposal event
+      unwatchProposalCreated()
       const { unwatchAll } = watchProposalCreated(
         async (newProposals: Array<MProposal>) => {
           await wait(1000)
@@ -939,6 +944,7 @@
           return navigateTo(`/proposal/${newProposals[0].proposalId}`)
         },
       )
+      unwatchProposalCreated = unwatchAll
 
       const calldatas = buildCalldatas(formDataWithLinks)
       await writeProposal(calldatas, formDataWithLinks).catch(catchErrorStep)
@@ -947,6 +953,7 @@
       stepper.value.changeCurrentStep('complete')
       refetchBalances()
     } catch (error) {
+      unwatchProposalCreated()
       console.error({ error })
       catchErrorStep(error)
     }
